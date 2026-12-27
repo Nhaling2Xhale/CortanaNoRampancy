@@ -1,12 +1,12 @@
 {
   "name": "cortana-no-rampancy",
-  "version": "0.2.0",
-  "description": "Desktop overlay assistant: transparent Electron window with local commands.",
+  "version": "0.3.0",
+  "description": "Desktop overlay assistant: voice, notes, and an optional local model.",
   "main": "src/main.js",
   "scripts": {
     "start": "electron .",
     "dev": "electron .",
-    "test": "node src/commands.test.js"
+    "test": "node src/commands.test.js && node src/model.test.js"
   },
   "keywords": ["ai", "assistant", "desktop", "overlay"],
   "author": "Nhaling2Xhale",
