@@ -43,6 +43,7 @@
       font-size: 12px;
     }
     header button.primary, form button { background: #1b74d1; }
+    button.danger { background: #8a2a2a; }
     .spacer { flex: 1; }
     .stage { display: flex; flex-direction: column; align-items: center; padding: 8px 12px 4px; }
     #orb {
@@ -60,7 +61,7 @@
     @keyframes idle { 50% { transform: scale(1.04); } }
     @keyframes listen { 50% { transform: scale(1.1); } }
     @keyframes speak { 50% { transform: scale(0.94); filter: brightness(1.25); } }
-    #state { margin: 8px 0 0; color: var(--muted); font-size: 12px; min-height: 16px; }
+    #state { margin: 8px 0 0; color: var(--muted); font-size: 12px; min-height: 16px; text-align: center; }
     #log { flex: 1; overflow: auto; padding: 8px 14px; }
     .bubble { max-width: 92%; margin: 0 0 8px; padding: 8px 10px; border-radius: 12px; line-height: 1.4; font-size: 14px; }
     .ai { background: rgba(255, 255, 255, 0.06); }
@@ -76,7 +77,6 @@
       padding: 10px 12px;
     }
     .tools { display: flex; gap: 6px; padding: 8px 12px 12px; }
-    footer { display: none; }
   </style>
 </head>
 <body>
@@ -90,16 +90,16 @@
     </header>
     <div class="stage">
       <div id="orb" title="Click to talk"></div>
-      <div id="state">Click the orb or press Space to talk</div>
+      <div id="state">Watching is off. Click the orb or press Space to talk.</div>
     </div>
     <div id="log"></div>
     <form id="form">
-      <input id="q" maxlength="500" placeholder="help, time, note buy milk, open github" autocomplete="off">
+      <input id="q" maxlength="500" placeholder="help, time, note buy milk, watch this window" autocomplete="off">
       <button type="submit">Send</button>
     </form>
     <div class="tools">
+      <button id="watch" type="button">Watch off</button>
       <button id="click" type="button">Click-through</button>
-      <span class="spacer"></span>
     </div>
   </div>
   <script>
@@ -108,8 +108,10 @@
     const input = document.getElementById('q');
     const orb = document.getElementById('orb');
     const voiceBtn = document.getElementById('voice');
+    const watchBtn = document.getElementById('watch');
     let clickThrough = false;
     let voiceOn = true;
+    let watching = false;
     let voice = null;
 
     function pickVoice() {
@@ -126,6 +128,17 @@
 
     function setOrb(mode) {
       orb.className = mode || '';
+    }
+
+    function idleStatus() {
+      if (watching) return 'Watching is on. Click another app, then ask what am I working on.';
+      return voiceOn ? 'Watching is off. Click the orb or press Space to talk.' : 'Watching is off. Voice replies are off.';
+    }
+
+    function showWatch(on) {
+      watching = Boolean(on);
+      watchBtn.textContent = watching ? 'Watching' : 'Watch off';
+      watchBtn.classList.toggle('danger', watching);
     }
 
     function add(text, who) {
@@ -153,9 +166,10 @@
       add(clean, 'me');
       state.textContent = 'Thinking locally...';
       const result = await window.assistant.ask(clean);
+      if (result && typeof result.watching === 'boolean') showWatch(result.watching);
       const say = (result && result.say) || 'No reply.';
       add(say, 'ai');
-      state.textContent = voiceOn ? 'Click the orb or press Space to talk' : 'Voice replies are off';
+      state.textContent = idleStatus();
       speak(say);
     }
 
@@ -166,11 +180,11 @@
       rec.lang = 'en-US';
       rec.interimResults = false;
       rec.onstart = () => { setOrb('listening'); state.textContent = 'Listening...'; };
-      rec.onend = () => { if (orb.className === 'listening') setOrb(''); };
+      rec.onend = () => { if (orb.className === 'listening') { setOrb(''); state.textContent = idleStatus(); } };
       rec.onresult = (event) => ask(event.results[0][0].transcript);
       rec.onerror = (event) => { state.textContent = 'Microphone: ' + event.error; setOrb(''); };
     } else {
-      state.textContent = 'This system has no speech recognition. Type instead.';
+      state.textContent = 'This system has no speech recognition. Type instead. Watching is off.';
     }
 
     function listen() {
@@ -179,7 +193,7 @@
       try { rec.start(); } catch { /* already started */ }
     }
 
-    add('Hello. Notes are saved on this computer. Click the orb to talk, or type help.', 'ai');
+    add('Hello. Watching is off until you turn it on. I only remember a window title, not the screen.', 'ai');
     window.assistant.onTimer((message) => {
       add(message, 'ai');
       speak(message);
@@ -202,12 +216,19 @@
       voiceBtn.textContent = voiceOn ? 'Voice on' : 'Voice off';
       voiceBtn.classList.toggle('primary', voiceOn);
       if (!voiceOn && window.speechSynthesis) speechSynthesis.cancel();
-      state.textContent = voiceOn ? 'Click the orb or press Space to talk' : 'Voice replies are off';
+      state.textContent = idleStatus();
+    });
+    watchBtn.addEventListener('click', async () => {
+      const next = !watching;
+      const result = await window.assistant.setWatch(next);
+      showWatch(result && result.enabled);
+      add(next ? 'Watching is on. Click another app so I can see its title.' : 'Watching is off. I forgot the last window title.', 'ai');
+      state.textContent = idleStatus();
     });
     document.getElementById('click').addEventListener('click', async () => {
       clickThrough = !clickThrough;
       await window.assistant.setClickThrough(clickThrough);
-      state.textContent = clickThrough ? 'Click-through on. Ctrl+Shift+Space brings me back.' : 'Click the orb or press Space to talk';
+      state.textContent = clickThrough ? 'Click-through on. Ctrl+Shift+Space brings me back.' : idleStatus();
     });
     document.getElementById('hide').addEventListener('click', () => window.assistant.hide());
     document.getElementById('quit').addEventListener('click', () => window.assistant.quit());
