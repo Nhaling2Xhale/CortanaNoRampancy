@@ -1,0 +1,20 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>CortanaNoRampancy</title>
+<style>
+body{width:330px;font:14px system-ui,sans-serif;background:#0b1020;color:#e6f0ff;margin:0;padding:12px}
+#orb{width:64px;height:64px;border-radius:50%;margin:4px auto 10px;background:radial-gradient(circle at 35% 35%,#aff,#1a8cff 55%,#036);box-shadow:0 0 24px #1a8cff;animation:p 2.4s ease-in-out infinite}
+@keyframes p{50%{transform:scale(1.08)}}
+#orb.listening{box-shadow:0 0 40px #7ff;animation-duration:.8s}
+input{width:100%;box-sizing:border-box;padding:8px;border-radius:8px;border:1px solid #345;background:#121a33;color:#fff}
+.row{display:flex;gap:6px;margin-top:8px}
+button{flex:1;padding:7px 4px;border:0;border-radius:8px;background:#1a8cff;color:#fff;cursor:pointer;font-size:13px}
+button.alt{background:#24304f}
+#out{margin-top:10px;white-space:pre-wrap;max-height:260px;overflow:auto;font-size:13px;line-height:1.4}
+</style></head><body>
+<div id="orb" title="CortanaNoRampancy"></div>
+<input id="cmd" placeholder="Type a command (try: help) or press Talk" autofocus>
+<div class="row"><button id="talk">Talk</button><button id="go">Run</button></div>
+<div class="row"><button class="alt" data-c="summarize">Summarize</button><button class="alt" data-c="read page">Read aloud</button><button class="alt" data-c="fill form">Fill form</button><button class="alt" data-c="stop">Stop</button></div>
+<div id="out">Hi John. Type or say help to see what I can do on this page.</div>
+<script src="popup.js"></script>
+</body></html>
