@@ -1,16 +1,20 @@
 {
   "name": "cortana-no-rampancy",
-  "version": "0.1.0",
-  "description": "Desktop-wide AI assistant concept — always-available overlay with voice and context awareness.",
+  "version": "0.5.0",
+  "description": "Desktop companion: briefing, tasks, voice, and opt-in window titles.",
   "main": "src/main.js",
   "scripts": {
-    "start": "node src/main.js",
-    "dev": "node --watch src/main.js"
+    "start": "electron .",
+    "dev": "electron .",
+    "test": "node src/commands.test.js && node src/model.test.js && node src/window-context.test.js"
   },
-  "keywords": ["ai", "assistant", "desktop", "overlay", "cortana"],
+  "keywords": ["ai", "assistant", "desktop", "overlay"],
   "author": "Nhaling2Xhale",
   "license": "MIT",
   "engines": {
     "node": ">=18"
+  },
+  "devDependencies": {
+    "electron": "^28.3.3"
   }
 }
