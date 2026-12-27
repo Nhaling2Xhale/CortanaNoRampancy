@@ -43,4 +43,4 @@ Most assistants live inside one app. This project imagines a companion that sits
 
 ## License
 
-TBD
+Released into the public domain under [The Unlicense](LICENSE). Free for any use, personal or commercial, with no restrictions and no attribution required.
