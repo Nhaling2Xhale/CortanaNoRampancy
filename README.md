@@ -25,7 +25,8 @@ Click the orb, press Space, or type:
 
 - `help`
 - `time` or `date`
-- `brief me`
+- `copy hello` then `paste`
+- `open downloads` (also documents, desktop, home)
 - `task write the report` then `tasks` or `done 1`
 - `note buy milk` then `read my notes`
 - `forget my notes`

@@ -1,4 +1,4 @@
-const { app, BrowserWindow, ipcMain, globalShortcut, shell, session } = require('electron');
+const { app, BrowserWindow, ipcMain, globalShortcut, shell, session, clipboard, Notification } = require('electron');
 const fs = require('fs');
 const path = require('path');
 const { createFileStore, reply } = require('./commands');
@@ -11,6 +11,12 @@ let store = null;
 let tasks = null;
 const watch = createWatchState();
 
+const FOLDER_NAMES = { downloads: 'downloads', documents: 'documents', desktop: 'desktop', home: 'home' };
+
+function notify(body) {
+  if (!Notification.isSupported()) return;
+  new Notification({ title: 'Desk', body: String(body || '').slice(0, 180) }).show();
+}
 function isHttpUrl(value) {
   try {
     const url = new URL(value);
@@ -116,6 +122,18 @@ app.whenReady().then(() => {
     }
 
     const result = reply(text, store, tasks);
+    if (result.copy) {
+      clipboard.writeText(result.copy);
+    }
+    if (result.paste) {
+      const clip = clipboard.readText().replace(/\s+/g, ' ').trim().slice(0, 500);
+      result.say = clip ? 'Clipboard: ' + clip : 'The clipboard is empty.';
+    }
+    if (result.openPath && FOLDER_NAMES[result.openPath]) {
+      const target = app.getPath(FOLDER_NAMES[result.openPath]);
+      const error = await shell.openPath(target);
+      if (error) result.say = 'I could not open that folder.';
+    }
     if (result.openUrl && isHttpUrl(result.openUrl)) {
       await shell.openExternal(result.openUrl);
     }
@@ -124,6 +142,7 @@ app.whenReady().then(() => {
         if (win && !win.isDestroyed()) {
           showWindow();
           win.webContents.send('assistant:timer', result.timer.message);
+          notify(result.timer.message);
         }
       }, result.timer.ms);
     }
