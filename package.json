@@ -1,0 +1,16 @@
+{
+  "name": "cortana-no-rampancy",
+  "version": "0.1.0",
+  "description": "Desktop-wide AI assistant concept — always-available overlay with voice and context awareness.",
+  "main": "src/main.js",
+  "scripts": {
+    "start": "node src/main.js",
+    "dev": "node --watch src/main.js"
+  },
+  "keywords": ["ai", "assistant", "desktop", "overlay", "cortana"],
+  "author": "Nhaling2Xhale",
+  "license": "MIT",
+  "engines": {
+    "node": ">=18"
+  }
+}
