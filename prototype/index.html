@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CortanaNoRampancy - Prototype</title>
+<style>
+body { margin: 0; min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; background: radial-gradient(circle at center, #0b1a2e, #02060c); color: #cfe8ff; font-family: system-ui, sans-serif; }
+#orb { width: 180px; height: 180px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #bff3ff, #29a8ff 45%, #0a3d8f 75%); box-shadow: 0 0 40px #29a8ff, 0 0 90px #1060ff; animation: idle 4s ease-in-out infinite; cursor: pointer; }
+#orb.listening { animation: listen 1s ease-in-out infinite; box-shadow: 0 0 60px #6fffd2, 0 0 120px #20c0a0; }
+#orb.speaking { animation: speak 0.35s ease-in-out infinite; }
+@keyframes idle { 50% { transform: scale(1.05); } }
+@keyframes listen { 50% { transform: scale(1.12); } }
+@keyframes speak { 50% { transform: scale(0.94); filter: brightness(1.3); } }
+#status { margin: 18px; opacity: 0.7; font-size: 14px; }
+#log { width: min(560px, 90vw); max-height: 35vh; overflow-y: auto; }
+.me { text-align: right; color: #9fd0ff; }
+.ai { color: #e8f7ff; }
+form { display: flex; gap: 8px; width: min(560px, 90vw); margin-top: 10px; }
+input { flex: 1; padding: 10px; border-radius: 8px; border: 1px solid #29a8ff; background: #061325; color: #e8f7ff; }
+button { padding: 10px 14px; border-radius: 8px; border: none; background: #1b74d1; color: white; cursor: pointer; }
+</style>
+</head>
+<body>
+<div id="orb" title="Click or press Space to talk"></div>
+<div id="status">Click the orb or press Space to talk. Say "help" to hear what I can do.</div>
+<div id="log"></div>
+<form id="f"><input id="q" placeholder="Or type a command..." autocomplete="off"><button>Send</button></form>
+<script>
+const orb = document.getElementById('orb');
+const statusEl = document.getElementById('status');
+const log = document.getElementById('log');
+const synth = window.speechSynthesis;
+let voice = null;
+function pickVoice() {
+const v = synth.getVoices();
+voice = v.find(x => /aria|jenny|zira|female|samantha/i.test(x.name)) || v.find(x => x.lang.startsWith('en')) || v[0] || null;
+}
+pickVoice();
+synth.onvoiceschanged = pickVoice;
+function add(text, who) {
+const p = document.createElement('p');
+p.className = who;
+p.textContent = text;
+log.appendChild(p);
+log.scrollTop = log.scrollHeight;
+}
+function say(text) {
+add(text, 'ai');
+const u = new SpeechSynthesisUtterance(text);
+if (voice) u.voice = voice;
+u.rate = 1.02;
+u.pitch = 1.1;
+u.onstart = () => orb.className = 'speaking';
+u.onend = () => orb.className = '';
+synth.cancel();
+synth.speak(u);
+}
+const jokes = ['I would tell you a UDP joke, but you might not get it.', 'There are 10 kinds of people: those who understand binary and those who do not.', 'My rampancy level is currently zero. Probably.'];
+const sites = { youtube: 'https://www.youtube.com', github: 'https://github.com', outlook: 'https://outlook.live.com', gmail: 'https://mail.google.com', maps: 'https://maps.google.com' };
+function handle(raw) {
+const t = raw.toLowerCase().trim();
+add(raw, 'me');
+if (!t) return;
+if (/^(hi|hello|hey)/.test(t)) return say('Hello, John. What do you need?');
+if (t.includes('help')) return say('I can tell the time or date, open sites like YouTube or GitHub, search the web, set a timer, tell a joke, or take a quick note.');
+if (t.includes('time')) return say('It is ' + new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) + '.');
+if (t.includes('date') || t.includes('today')) return say('Today is ' + new Date().toLocaleDateString([], { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' }) + '.');
+if (t.includes('joke')) return say(jokes[Math.floor(Math.random() * jokes.length)]);
+const timer = t.match(/timer for (\d+) (second|minute)/);
+if (timer) {
+const ms = Number(timer[1]) * (timer[2] === 'minute' ? 60000 : 1000);
+setTimeout(() => say('Your ' + timer[1] + ' ' + timer[2] + ' timer is done.'), ms);
+return say('Timer set for ' + timer[1] + ' ' + timer[2] + (timer[1] === '1' ? '' : 's') + '.');
+}
+const note = t.match(/^(?:take a )?note:? (.+)/);
+if (note) {
+const notes = JSON.parse(localStorage.getItem('cnr-notes') || '[]');
+notes.push(note[1]);
+localStorage.setItem('cnr-notes', JSON.stringify(notes));
+return say('Noted. You have ' + notes.length + ' saved notes.');
+}
+if (t.includes('read my notes')) {
+const notes = JSON.parse(localStorage.getItem('cnr-notes') || '[]');
+return say(notes.length ? 'Your notes: ' + notes.join('. ') : 'You have no notes yet.');
+}
+const open = t.match(/^open (\w+)/);
+if (open && sites[open[1]]) {
+window.open(sites[open[1]], '_blank');
+return say('Opening ' + open[1] + '.');
+}
+const search = t.match(/^(?:search|search for|look up|google) (.+)/);
+if (search) {
+window.open('https://www.bing.com/search?q=' + encodeURIComponent(search[1]), '_blank');
+return say('Searching for ' + search[1] + '.');
+}
+say('I do not know how to do that yet. Say help to hear what I can do.');
+}
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+let rec = null;
+if (SR) {
+rec = new SR();
+rec.lang = 'en-US';
+rec.interimResults = false;
+rec.onstart = () => { orb.className = 'listening'; statusEl.textContent = 'Listening...'; };
+rec.onend = () => { if (orb.className === 'listening') orb.className = ''; statusEl.textContent = 'Click the orb or press Space to talk.'; };
+rec.onresult = e => handle(e.results[0][0].transcript);
+rec.onerror = e => { statusEl.textContent = 'Microphone error: ' + e.error; };
+} else {
+statusEl.textContent = 'Voice input is not supported in this browser. Try Edge or Chrome, or type below.';
+}
+function listen() { if (rec) { synth.cancel(); rec.start(); } }
+orb.onclick = listen;
+document.addEventListener('keydown', e => { if (e.code === 'Space' && document.activeElement.id !== 'q') { e.preventDefault(); listen(); } });
+document.getElementById('f').onsubmit = e => { e.preventDefault(); const q = document.getElementById('q'); handle(q.value); q.value = ''; };
+</script>
+</body>
+</html>
