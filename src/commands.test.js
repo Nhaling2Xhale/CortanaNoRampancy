@@ -14,6 +14,12 @@ assert.strictEqual(reply('read my notes', store).say.includes('buy milk'), true)
 assert.strictEqual(reply('forget my notes', store).say.includes('cleared'), true);
 assert.strictEqual(reply('notes', store).say.includes('no notes'), true);
 
+const copied = reply('copy gate code 4412', store);
+assert.strictEqual(copied.copy, 'gate code 4412');
+assert.strictEqual(reply('paste', store).paste, true);
+const folder = reply('open downloads', store);
+assert.strictEqual(folder.openPath, 'downloads');
+assert.strictEqual(folder.openUrl, undefined);
 const opened = reply('open github', store);
 assert.strictEqual(opened.openUrl, 'https://github.com');
 

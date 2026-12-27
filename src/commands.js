@@ -4,6 +4,13 @@
  * (open a URL, start a timer) from the returned action.
  */
 
+const FOLDERS = {
+  downloads: 'downloads',
+  documents: 'documents',
+  desktop: 'desktop',
+  home: 'home',
+};
+
 const SITES = {
   youtube: 'https://www.youtube.com',
   github: 'https://github.com',
@@ -97,7 +104,7 @@ function reply(raw, store, tasks) {
   }
   if (t === 'help' || t.includes('what can you do')) {
     return {
-      say: 'I can brief you, keep an open task list, tell the time or date, set a short timer, save and read notes, open a few sites, and search the web. Say brief me, task write the report, or done 1.',
+      say: 'I can brief you, keep tasks and notes, copy and paste the clipboard, open your Downloads, Documents, Desktop, or Home folder, set a timer, and open a few sites. Say brief me, copy hello, paste, or open downloads.',
     };
   }
 
@@ -176,7 +183,20 @@ function reply(raw, store, tasks) {
     return { say: 'Your notes: ' + notes.map((n) => n.text).join('. ') + '.' };
   }
 
+  if (t === 'paste' || t === 'read my clipboard' || t === "what's on my clipboard" || t === 'whats on my clipboard') {
+    return { say: 'Reading the clipboard.', paste: true };
+  }
+  const copy = text.match(/^copy\s+(.+)$/i);
+  if (copy) {
+    const value = copy[1].trim().slice(0, 2000);
+    if (!value) return { say: 'Tell me what to copy.' };
+    return { say: 'Copied to the clipboard.', copy: value };
+  }
+
   const open = t.match(/^open ([a-z]+)$/);
+  if (open && FOLDERS[open[1]]) {
+    return { say: 'Opening your ' + open[1] + ' folder.', openPath: FOLDERS[open[1]] };
+  }
   if (open && SITES[open[1]]) {
     return { say: 'Opening ' + open[1] + '.', openUrl: SITES[open[1]] };
   }
@@ -193,4 +213,4 @@ function reply(raw, store, tasks) {
   return { say: 'I do not know how to do that yet. Say help to hear what I can do.' };
 }
 
-module.exports = { createMemoryStore, createFileStore, reply, SITES };
+module.exports = { createMemoryStore, createFileStore, reply, SITES, FOLDERS };
