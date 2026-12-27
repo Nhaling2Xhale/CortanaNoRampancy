@@ -1,57 +1,73 @@
 # CortanaNoRampancy
 
-> A desktop-wide AI assistant concept: think Clippy, but for your whole computer instead of just Office, with an animated holographic-style avatar and a natural voice inspired by Cortana from Halo.
+> A desktop-wide AI assistant concept: an always-available overlay that can sit on top of the desktop, with a voice-style browser demo and a local desktop chat panel.
 
-**Desktop starter:** a minimal Node entry point (`src/main.js`) and a static overlay mock (`overlay-mock.html`) are included for the future desktop app.
+**Status:** Early prototype with two runnable pieces.
 
-## Quick start
+- **Browser demo:** [live voice demo](https://nhaling2xhale.github.io/CortanaNoRampancy/prototype/) (Edge or Chrome, allow the microphone). Source: [prototype/index.html](prototype/index.html).
+- **Desktop overlay:** an Electron window that is transparent, frameless, always on top, and draggable. Chat is local. There is no cloud model and no API key.
+
+## Desktop quick start
 
 ```bash
 git clone https://github.com/Nhaling2Xhale/CortanaNoRampancy.git
 cd CortanaNoRampancy
+npm install
+npm test
 npm start
 ```
 
-Open `overlay-mock.html` in a browser to see a simple visual placeholder for the always-on-top avatar idea.
+`npm test` checks the command engine without launching a window.
 
-**Status:** Early prototype. **[Try the live voice demo](https://nhaling2xhale.github.io/CortanaNoRampancy/prototype/)** (best in Edge or Chrome; allow the microphone). It runs in the browser today: an animated orb avatar, voice input and spoken replies, plus commands for time, date, timers, notes, web search and opening sites. Source: [prototype/index.html](prototype/index.html). Next step: wrap it in a transparent, always-on-top desktop window (Electron or Tauri) and add an AI model backend.
+### What the overlay can do
+
+Type any of these into the panel:
+
+- `help`
+- `time` or `date`
+- `note buy milk` then `read my notes`
+- `timer for 10 seconds`
+- `open github` (also youtube, gmail, outlook, maps)
+- `search electron transparent window`
+
+Drag the blue header to move the window. **Ctrl+Shift+Space** brings it back after you hide it or turn on click-through. Notes last only for the current app session.
 
 ## Vision
 
-Most assistants live inside one app. This project imagines a companion that sits on top of the entire desktop as a lightweight overlay, sees what you're working on (with permission), and helps across every program.
+Most assistants live inside one app. This project imagines a companion that sits on top of the entire desktop as a lightweight overlay, sees what you are working on only with permission, and helps across programs.
 
 ## Planned features
 
 - **Desktop overlay avatar** - an always-available, movable, click-through animated character that can be minimized or hidden.
-- **Voice in and out** - wake word, speech-to-text and natural text-to-speech.
-- **Context awareness** - optional reading of the active window or screen to give relevant help.
-- **System actions** - open apps, find files, manage windows, set reminders, search the web.
-- **Pluggable AI backend** - swap between cloud or local language models.
-- **Privacy first** - everything opt-in, local by default, clear indicator when listening or watching.
+- **Voice in and out** - wake word, speech-to-text, and spoken replies inside the desktop window.
+- **Context awareness** - optional reading of the active window, off by default.
+- **System actions** - open apps, find files, manage windows, set reminders.
+- **Pluggable AI backend** - swap between a cloud model and a local model. Not wired up yet.
+- **Privacy first** - everything opt-in, local by default, and a clear indicator when listening or watching.
 
 ## Possible tech stack
 
 | Area | Options |
 |---|---|
-| Overlay / UI | Electron, Tauri, or WinUI 3 / WPF with a transparent window |
-| Avatar | Live2D, Three.js, or Unity for a 3D model |
-| Speech-to-text | Whisper (local) or Azure Speech |
-| Text-to-speech | Azure Neural TTS, Piper, or a custom voice |
-| AI brain | Azure OpenAI / OpenAI API, or a local model via Ollama |
+| Overlay / UI | Electron (current proof of concept), Tauri, or WinUI 3 |
+| Avatar | CSS orb today, Live2D or Three.js later |
+| Speech-to-text | Browser speech API in the demo, Whisper later |
+| Text-to-speech | Browser speech synthesis today |
+| AI brain | Optional later: a local model via Ollama, or a user-supplied API key |
 | Automation | Windows UI Automation, PowerShell |
 
 ## Roadmap
 
-1. Transparent always-on-top overlay window with a placeholder avatar
-2. Text chat connected to an AI model
-3. Voice input and spoken replies
-4. Animated avatar that reacts to speech (lip sync, idle states)
-5. Screen and active-window awareness
-6. System actions and plugins
+1. Transparent always-on-top overlay window — done on the Electron branch
+2. Text chat with local commands — done on the Electron branch
+3. Voice input and spoken replies inside the desktop window
+4. Animated avatar that reacts to speech
+5. Screen and active-window awareness, opt-in only
+6. System actions and a pluggable model backend
 
 ## Note on naming
 
-"Cortana" and "Halo" are trademarks of Microsoft. This is a personal fan-inspired project with no affiliation; a public release would use an original name and original avatar/voice assets.
+"Cortana" and "Halo" are trademarks of Microsoft. This is a personal fan-inspired project with no affiliation. A public release would use an original name and original avatar and voice assets.
 
 ## License
 
