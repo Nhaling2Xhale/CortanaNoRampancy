@@ -9,25 +9,27 @@ function run(command, args) {
   });
 }
 
+function powershellScript() {
+  const code = '[DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow(); [DllImport("user32.dll")] public static extern int GetWindowText(IntPtr hWnd, System.Text.StringBuilder text, int count);';
+  return [
+    "$code = '" + code + "'",
+    'Add-Type -MemberDefinition $code -Name Fg -Namespace WinTitle -ErrorAction SilentlyContinue',
+    '$handle = [WinTitle.Fg]::GetForegroundWindow()',
+    '$buffer = New-Object System.Text.StringBuilder 512',
+    '[void][WinTitle.Fg]::GetWindowText($handle, $buffer, $buffer.Capacity)',
+    '$buffer.ToString()',
+  ].join('; ');
+}
+
 function readActiveWindowTitle() {
   if (process.platform === 'win32') {
-    const script = [
-      "$code = '[DllImport(""user32.dll"")] public static extern IntPtr GetForegroundWindow(); [DllImport(""user32.dll"")] public static extern int GetWindowText(IntPtr hWnd, System.Text.StringBuilder text, int count);'",
-      'Add-Type -MemberDefinition $code -Name Fg -Namespace WinTitle -ErrorAction SilentlyContinue',
-      '$handle = [WinTitle.Fg]::GetForegroundWindow()',
-      '$buffer = New-Object System.Text.StringBuilder 512',
-      '[void][WinTitle.Fg]::GetWindowText($handle, $buffer, $buffer.Capacity)',
-      '$buffer.ToString()',
-    ].join('; ');
-    return run('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', script]);
+    return run('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', powershellScript()]);
   }
   if (process.platform === 'darwin') {
-    return run('osascript', [
-      '-e',
-      'tell application "System Events" to get title of window 1 of (first application process whose frontmost is true)',
-    ]);
+    const apple = 'tell application ' + JSON.stringify('System Events') + ' to get title of window 1 of (first application process whose frontmost is true)';
+    return run('osascript', ['-e', apple]);
   }
   return run('xdotool', ['getactivewindow', 'getwindowname']);
 }
 
-module.exports = { readActiveWindowTitle };
+module.exports = { readActiveWindowTitle, powershellScript };
