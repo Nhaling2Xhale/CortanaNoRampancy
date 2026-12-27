@@ -1,12 +1,12 @@
 {
   "name": "cortana-no-rampancy",
-  "version": "0.3.0",
-  "description": "Desktop overlay assistant: voice, notes, and an optional local model.",
+  "version": "0.4.0",
+  "description": "Desktop overlay assistant with voice, notes, and opt-in window titles.",
   "main": "src/main.js",
   "scripts": {
     "start": "electron .",
     "dev": "electron .",
-    "test": "node src/commands.test.js && node src/model.test.js"
+    "test": "node src/commands.test.js && node src/model.test.js && node src/window-context.test.js"
   },
   "keywords": ["ai", "assistant", "desktop", "overlay"],
   "author": "Nhaling2Xhale",
