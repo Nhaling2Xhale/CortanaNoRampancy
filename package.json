@@ -4,13 +4,16 @@
   "description": "Desktop-wide AI assistant concept — always-available overlay with voice and context awareness.",
   "main": "src/main.js",
   "scripts": {
-    "start": "node src/main.js",
-    "dev": "node --watch src/main.js"
+    "start": "electron .",
+    "dev": "electron . --dev"
   },
   "keywords": ["ai", "assistant", "desktop", "overlay", "cortana"],
   "author": "Nhaling2Xhale",
   "license": "MIT",
   "engines": {
     "node": ">=18"
+  },
+  "devDependencies": {
+    "electron": "^28.0.0"
   }
 }
