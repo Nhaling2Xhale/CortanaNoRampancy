@@ -1,11 +1,11 @@
 # CortanaNoRampancy
 
-> A desktop-wide AI assistant concept: an always-available overlay that can sit on top of the desktop, with a voice-style browser demo and a local desktop chat panel.
+> A desktop-wide AI assistant concept: an always-available overlay that can sit on top of the desktop, talk, listen, and remember notes on this computer.
 
-**Status:** Early prototype with two runnable pieces.
+**Status:** Early prototype with two runnable pieces. No API key and no cloud model.
 
+- **Desktop overlay:** transparent, frameless, always-on-top Electron window. It speaks, listens, and writes notes to disk.
 - **Browser demo:** [live voice demo](https://nhaling2xhale.github.io/CortanaNoRampancy/prototype/) (Edge or Chrome, allow the microphone). Source: [prototype/index.html](prototype/index.html).
-- **Desktop overlay:** an Electron window that is transparent, frameless, always on top, and draggable. Chat is local. There is no cloud model and no API key.
 
 ## Desktop quick start
 
@@ -17,20 +17,21 @@ npm test
 npm start
 ```
 
-`npm test` checks the command engine without launching a window.
+`npm test` checks the command engine, including notes that survive a restart of the store.
 
 ### What the overlay can do
 
-Type any of these into the panel:
+Click the orb, press Space, or type:
 
 - `help`
 - `time` or `date`
 - `note buy milk` then `read my notes`
+- `forget my notes`
 - `timer for 10 seconds`
 - `open github` (also youtube, gmail, outlook, maps)
 - `search electron transparent window`
 
-Drag the blue header to move the window. **Ctrl+Shift+Space** brings it back after you hide it or turn on click-through. Notes last only for the current app session.
+Drag the top bar to move the window. The position is remembered. **Ctrl+Shift+Space** brings it back after you hide it or turn on click-through. The Voice button turns spoken replies off without disabling typed commands. Notes are stored in the app's user-data folder as `notes.json`.
 
 ## Vision
 
@@ -38,32 +39,31 @@ Most assistants live inside one app. This project imagines a companion that sits
 
 ## Planned features
 
-- **Desktop overlay avatar** - an always-available, movable, click-through animated character that can be minimized or hidden.
-- **Voice in and out** - wake word, speech-to-text, and spoken replies inside the desktop window.
-- **Context awareness** - optional reading of the active window, off by default.
-- **System actions** - open apps, find files, manage windows, set reminders.
-- **Pluggable AI backend** - swap between a cloud model and a local model. Not wired up yet.
-- **Privacy first** - everything opt-in, local by default, and a clear indicator when listening or watching.
+- **Desktop overlay avatar** — an always-available, movable, click-through animated character.
+- **Voice in and out** — click or press Space to talk; replies can be spoken. A wake word is not implemented.
+- **Context awareness** — optional reading of the active window, off by default. Not built yet.
+- **System actions** — open a small allow-list of sites and search the web. Opening arbitrary apps is not built yet.
+- **Pluggable AI backend** — a local or cloud model can be added later. Not wired up.
+- **Privacy first** — commands stay on this machine unless you explicitly open a site or search.
 
 ## Possible tech stack
 
-| Area | Options |
-|---|---|
-| Overlay / UI | Electron (current proof of concept), Tauri, or WinUI 3 |
-| Avatar | CSS orb today, Live2D or Three.js later |
-| Speech-to-text | Browser speech API in the demo, Whisper later |
-| Text-to-speech | Browser speech synthesis today |
-| AI brain | Optional later: a local model via Ollama, or a user-supplied API key |
-| Automation | Windows UI Automation, PowerShell |
+| Area | Current choice | Later option |
+|---|---|---|
+| Overlay | Electron | Tauri or WinUI 3 |
+| Avatar | CSS orb | Live2D or Three.js |
+| Speech | Web Speech API inside Electron | Whisper and a local voice |
+| Memory | JSON file in user data | Encrypted store |
+| AI brain | Local command list | Ollama or a user-supplied key |
 
 ## Roadmap
 
-1. Transparent always-on-top overlay window — done on the Electron branch
-2. Text chat with local commands — done on the Electron branch
-3. Voice input and spoken replies inside the desktop window
-4. Animated avatar that reacts to speech
+1. Transparent always-on-top overlay — done
+2. Text chat with local commands — done
+3. Voice input and spoken replies in the desktop window — done
+4. Animated avatar that reacts while listening and speaking — done as the orb
 5. Screen and active-window awareness, opt-in only
-6. System actions and a pluggable model backend
+6. A pluggable model backend
 
 ## Note on naming
 
