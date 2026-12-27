@@ -18,17 +18,49 @@ const JOKES = [
   'My rampancy level is currently zero. Probably.',
 ];
 
-function createMemoryStore() {
-  const notes = [];
+function noteApi(load, save) {
   return {
     add(text) {
+      const notes = load();
       notes.push({ text, at: new Date().toISOString() });
+      save(notes);
       return notes.length;
     },
     all() {
-      return notes.slice();
+      return load();
+    },
+    clear() {
+      save([]);
+      return 0;
     },
   };
+}
+
+function createMemoryStore() {
+  let notes = [];
+  return noteApi(
+    () => notes,
+    (next) => {
+      notes = next;
+    }
+  );
+}
+
+function createFileStore(fs, filePath) {
+  function load() {
+    try {
+      const parsed = JSON.parse(fs.readFileSync(filePath, 'utf8'));
+      return Array.isArray(parsed) ? parsed.filter((item) => item && typeof item.text === 'string') : [];
+    } catch {
+      return [];
+    }
+  }
+  function save(notes) {
+    const dir = filePath.split(/[\\/]/).slice(0, -1).join('/');
+    if (dir && fs.mkdirSync) fs.mkdirSync(dir, { recursive: true });
+    fs.writeFileSync(filePath, JSON.stringify(notes, null, 2));
+  }
+  return noteApi(load, save);
 }
 
 function reply(raw, store) {
@@ -42,7 +74,7 @@ function reply(raw, store) {
   }
   if (t === 'help' || t.includes('what can you do')) {
     return {
-      say: 'I can tell the time or date, set a short timer, save and read notes, open YouTube, GitHub, Gmail, Outlook, or Maps, and search the web. Everything else stays local.',
+      say: 'I can tell the time or date, set a short timer, save and read notes, forget notes, open YouTube, GitHub, Gmail, Outlook, or Maps, and search the web. Voice is optional and stays on this computer.',
     };
   }
 
@@ -78,10 +110,15 @@ function reply(raw, store) {
     return { say: JOKES[Math.floor(Math.random() * JOKES.length)] };
   }
 
+  if (t === 'forget my notes' && store && store.clear) {
+    store.clear();
+    return { say: 'Notes cleared from this computer.' };
+  }
+
   const note = text.match(/^(?:take a )?note:?\s+(.+)$/i);
   if (note && store) {
     const count = store.add(note[1].trim());
-    return { say: 'Noted. You have ' + count + ' saved note' + (count === 1 ? '' : 's') + ' this session.' };
+    return { say: 'Noted. You have ' + count + ' saved note' + (count === 1 ? '' : 's') + '.' };
   }
   if (t.includes('read my notes') || t === 'notes') {
     const notes = store ? store.all() : [];
@@ -106,4 +143,4 @@ function reply(raw, store) {
   return { say: 'I do not know how to do that yet. Say help to hear what I can do.' };
 }
 
-module.exports = { createMemoryStore, reply, SITES };
+module.exports = { createMemoryStore, createFileStore, reply, SITES };
