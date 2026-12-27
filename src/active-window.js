@@ -12,7 +12,7 @@ function run(command, args) {
 function readActiveWindowTitle() {
   if (process.platform === 'win32') {
     const script = [
-      "$code = '[DllImport(\"user32.dll\")] public static extern IntPtr GetForegroundWindow(); [DllImport(\"user32.dll\")] public static extern int GetWindowText(IntPtr hWnd, System.Text.StringBuilder text, int count);'",
+      "$code = '[DllImport(""user32.dll"")] public static extern IntPtr GetForegroundWindow(); [DllImport(""user32.dll"")] public static extern int GetWindowText(IntPtr hWnd, System.Text.StringBuilder text, int count);'",
       'Add-Type -MemberDefinition $code -Name Fg -Namespace WinTitle -ErrorAction SilentlyContinue',
       '$handle = [WinTitle.Fg]::GetForegroundWindow()',
       '$buffer = New-Object System.Text.StringBuilder 512',
@@ -22,7 +22,10 @@ function readActiveWindowTitle() {
     return run('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', script]);
   }
   if (process.platform === 'darwin') {
-    return run('osascript', ['-e', 'tell application "System Events" to get title of window 1 of (first application process whose frontmost is true)']);
+    return run('osascript', [
+      '-e',
+      'tell application "System Events" to get title of window 1 of (first application process whose frontmost is true)',
+    ]);
   }
   return run('xdotool', ['getactivewindow', 'getwindowname']);
 }
