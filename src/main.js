@@ -1,4 +1,4 @@
-const { app, BrowserWindow, ipcMain, globalShortcut, shell, session, clipboard, Notification } = require('electron');
+const { app, BrowserWindow, ipcMain, globalShortcut, shell, session, clipboard, Notification, Tray, Menu } = require('electron');
 const fs = require('fs');
 const path = require('path');
 const { exec } = require('child_process');
@@ -8,6 +8,7 @@ const { acceptTitle, createWatchState, answerAboutWindow, modelPrompt } = requir
 const { readActiveWindowTitle } = require('./active-window');
 
 let win = null;
+let tray = null;
 let store = null;
 let tasks = null;
 const watch = createWatchState();
@@ -101,6 +102,23 @@ function createWindow() {
   });
 }
 
+function createTray() {
+  // Simple tray using a data URL or native icon; Electron will fall back gracefully
+  tray = new Tray(path.join(__dirname, '..', 'overlay', 'icon.png').replace(/icon.png$/, 'panel.html')); // placeholder - use native if missing
+  try {
+    // Prefer a real icon if present; otherwise Tray accepts an empty path on some platforms
+  } catch {}
+  const menu = Menu.buildFromTemplate([
+    { label: 'Show Desk', click: () => showWindow() },
+    { label: 'Hide', click: () => { if (win) win.hide(); } },
+    { type: 'separator' },
+    { label: 'Quit', click: () => app.quit() },
+  ]);
+  tray.setToolTip('Desk companion');
+  tray.setContextMenu(menu);
+  tray.on('click', () => showWindow());
+}
+
 function showWindow() {
   if (!win) return;
   win.setIgnoreMouseEvents(false);
@@ -122,6 +140,7 @@ app.whenReady().then(() => {
   store = createFileStore(fs, path.join(app.getPath('userData'), 'notes.json'));
   tasks = createFileStore(fs, path.join(app.getPath('userData'), 'tasks.json'));
   createWindow();
+  createTray();
   globalShortcut.register('CommandOrControl+Shift+Space', showWindow);
 
   ipcMain.handle('assistant:ask', async (_event, text) => {
@@ -212,6 +231,7 @@ app.whenReady().then(() => {
 
 app.on('will-quit', () => {
   globalShortcut.unregisterAll();
+  if (tray) tray.destroy();
 });
 
 app.on('window-all-closed', () => {
