@@ -2,7 +2,17 @@
 
 > A desktop-wide AI assistant concept: think Clippy, but for your whole computer instead of just Office, with an animated holographic-style avatar and a natural voice inspired by Cortana from Halo.
 
-**Status:** Concept / planning. No code yet.
+**Status:** Concept skeleton started. Minimal Node entry point and overlay mock added.
+
+## Quick start
+
+```bash
+git clone https://github.com/Nhaling2Xhale/CortanaNoRampancy.git
+cd CortanaNoRampancy
+npm start
+```
+
+Open `overlay-mock.html` in a browser to see a simple visual placeholder for the always-on-top avatar idea.
 
 ## Vision
 
