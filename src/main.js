@@ -1,6 +1,7 @@
 const { app, BrowserWindow, ipcMain, globalShortcut, shell, session, clipboard, Notification } = require('electron');
 const fs = require('fs');
 const path = require('path');
+const { exec } = require('child_process');
 const { createFileStore, reply } = require('./commands');
 const { completeWithModel, localChatEndpoint, safeModelName } = require('./model');
 const { acceptTitle, createWatchState, answerAboutWindow, modelPrompt } = require('./window-context');
@@ -107,6 +108,15 @@ function showWindow() {
   win.focus();
 }
 
+function openApp(name) {
+  return new Promise((resolve) => {
+    const cmd = process.platform === 'win32' ? `start "" ${name}` : name;
+    exec(cmd, { windowsHide: true }, (err) => {
+      resolve(!err);
+    });
+  });
+}
+
 app.whenReady().then(() => {
   session.defaultSession.setPermissionRequestHandler(allowMicrophone);
   store = createFileStore(fs, path.join(app.getPath('userData'), 'notes.json'));
@@ -133,6 +143,10 @@ app.whenReady().then(() => {
       const target = app.getPath(FOLDER_NAMES[result.openPath]);
       const error = await shell.openPath(target);
       if (error) result.say = 'I could not open that folder.';
+    }
+    if (result.openApp) {
+      const ok = await openApp(result.openApp);
+      if (!ok) result.say = 'I could not open that app.';
     }
     if (result.openUrl && isHttpUrl(result.openUrl)) {
       await shell.openExternal(result.openUrl);
