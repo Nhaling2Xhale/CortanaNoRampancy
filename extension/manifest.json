@@ -1,9 +1,9 @@
 {
-"manifest_version": 3,
-"name": "CortanaNoRampancy",
-"version": "0.1.0",
-"description": "Voice and text assistant that can read, summarize, search, find and fill forms on any web page.",
-"action": { "default_popup": "popup.html", "default_title": "CortanaNoRampancy (Alt+Shift+C)" },
-"permissions": ["activeTab", "scripting", "storage"],
-"commands": { "_execute_action": { "suggested_key": { "default": "Alt+Shift+C" } } }
+  "manifest_version": 3,
+  "name": "CortanaNoRampancy",
+  "version": "0.2.0",
+  "description": "On-demand page assistant. Reads a tab only after you run a command. Never fills passwords.",
+  "action": { "default_popup": "popup.html", "default_title": "CortanaNoRampancy (Alt+Shift+C)" },
+  "permissions": ["activeTab", "scripting", "storage"],
+  "commands": { "_execute_action": { "suggested_key": { "default": "Alt+Shift+C" } } }
 }
