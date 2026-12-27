@@ -45,24 +45,8 @@ function reply(raw, store) {
       say: 'I can tell the time or date, set a short timer, save and read notes, open YouTube, GitHub, Gmail, Outlook, or Maps, and search the web. Everything else stays local.',
     };
   }
-  if (t.includes('time')) {
-    const when = new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
-    return { say: 'It is ' + when + '.' };
-  }
-  if (t.includes('date') || t.includes('today')) {
-    const when = new Date().toLocaleDateString([], {
-      weekday: 'long',
-      month: 'long',
-      day: 'numeric',
-      year: 'numeric',
-    });
-    return { say: 'Today is ' + when + '.' };
-  }
-  if (t.includes('joke')) {
-    return { say: JOKES[Math.floor(Math.random() * JOKES.length)] };
-  }
 
-  const timer = t.match(/timer for (\d{1,3}) (second|minute)s?$/);
+  const timer = t.match(/^timer for (\d{1,3}) (second|minute)s?$/);
   if (timer) {
     const amount = Number(timer[1]);
     const unit = timer[2];
@@ -75,6 +59,23 @@ function reply(raw, store) {
       say: 'Timer set for ' + label + '.',
       timer: { ms, message: 'Your ' + label + ' timer is done.' },
     };
+  }
+
+  if (/\btime\b/.test(t)) {
+    const when = new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+    return { say: 'It is ' + when + '.' };
+  }
+  if (t.includes('date') || /\btoday\b/.test(t)) {
+    const when = new Date().toLocaleDateString([], {
+      weekday: 'long',
+      month: 'long',
+      day: 'numeric',
+      year: 'numeric',
+    });
+    return { say: 'Today is ' + when + '.' };
+  }
+  if (t.includes('joke')) {
+    return { say: JOKES[Math.floor(Math.random() * JOKES.length)] };
   }
 
   const note = text.match(/^(?:take a )?note:?\s+(.+)$/i);
