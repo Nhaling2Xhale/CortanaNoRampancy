@@ -3,9 +3,12 @@ const fs = require('fs');
 const path = require('path');
 const { createFileStore, reply } = require('./commands');
 const { completeWithModel, localChatEndpoint, safeModelName } = require('./model');
+const { acceptTitle, createWatchState, answerAboutWindow, modelPrompt } = require('./window-context');
+const { readActiveWindowTitle } = require('./active-window');
 
 let win = null;
 let store = null;
+const watch = createWatchState();
 
 function isHttpUrl(value) {
   try {
@@ -40,6 +43,22 @@ function allowMicrophone(_webContents, permission, callback) {
   callback(permission === 'media' || permission === 'audioCapture' || permission === 'microphone');
 }
 
+function watchStatus() {
+  return { enabled: watch.enabled, title: watch.title };
+}
+
+function setWatch(enabled) {
+  watch.enabled = Boolean(enabled);
+  if (!watch.enabled) watch.title = null;
+  return watchStatus();
+}
+
+async function captureOtherWindow() {
+  if (!watch.enabled) return;
+  const title = acceptTitle(await readActiveWindowTitle());
+  if (title) watch.title = title;
+}
+
 function createWindow() {
   win = new BrowserWindow({
     ...loadBounds(),
@@ -62,6 +81,9 @@ function createWindow() {
   win.loadFile(path.join(__dirname, '..', 'overlay', 'panel.html'));
   win.on('moved', saveBounds);
   win.on('resized', saveBounds);
+  win.on('blur', () => {
+    captureOtherWindow();
+  });
 }
 
 function showWindow() {
@@ -78,6 +100,12 @@ app.whenReady().then(() => {
   globalShortcut.register('CommandOrControl+Shift+Space', showWindow);
 
   ipcMain.handle('assistant:ask', async (_event, text) => {
+    const aboutWindow = answerAboutWindow(text, watch);
+    if (aboutWindow) {
+      if (typeof aboutWindow.watch === 'boolean') setWatch(aboutWindow.watch);
+      return { say: aboutWindow.say, source: 'local', watching: watch.enabled };
+    }
+
     const result = reply(text, store);
     if (result.openUrl && isHttpUrl(result.openUrl)) {
       await shell.openExternal(result.openUrl);
@@ -96,7 +124,7 @@ app.whenReady().then(() => {
     if (say.includes('do not know')) {
       const endpoint = localChatEndpoint(process.env.OLLAMA_HOST);
       if (endpoint) {
-        const modelReply = await completeWithModel(text, {
+        const modelReply = await completeWithModel(modelPrompt(text, watch), {
           fetch: global.fetch,
           endpoint,
           model: safeModelName(process.env.OLLAMA_MODEL),
@@ -108,7 +136,13 @@ app.whenReady().then(() => {
         }
       }
     }
-    return { say, source };
+    return { say, source, watching: watch.enabled };
+  });
+
+  ipcMain.handle('window:watch', (_event, enabled) => {
+    const state = setWatch(enabled);
+    if (state.enabled) captureOtherWindow();
+    return state;
   });
 
   ipcMain.handle('window:clickThrough', (_event, enabled) => {
