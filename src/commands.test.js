@@ -1,5 +1,8 @@
 const assert = require('assert');
-const { createMemoryStore, reply } = require('./commands');
+const fs = require('fs');
+const os = require('os');
+const path = require('path');
+const { createMemoryStore, createFileStore, reply } = require('./commands');
 
 const store = createMemoryStore();
 assert.strictEqual(reply('help', store).say.includes('timer'), true);
@@ -8,6 +11,8 @@ assert.strictEqual(reply('hello', store).say.includes('desktop overlay'), true);
 const noted = reply('note buy milk', store);
 assert.strictEqual(noted.say.includes('1 saved note'), true);
 assert.strictEqual(reply('read my notes', store).say.includes('buy milk'), true);
+assert.strictEqual(reply('forget my notes', store).say.includes('cleared'), true);
+assert.strictEqual(reply('notes', store).say.includes('no notes'), true);
 
 const opened = reply('open github', store);
 assert.strictEqual(opened.openUrl, 'https://github.com');
@@ -20,5 +25,14 @@ assert.strictEqual(timed.timer.ms, 2000);
 
 const unknown = reply('deploy the satellite', store);
 assert.ok(unknown.say.includes('do not know'));
+
+const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'cnr-'));
+const file = path.join(dir, 'notes.json');
+const disk = createFileStore(fs, file);
+reply('note survive a restart', disk);
+const again = createFileStore(fs, file);
+assert.strictEqual(again.all()[0].text, 'survive a restart');
+reply('forget my notes', again);
+assert.strictEqual(again.all().length, 0);
 
 console.log('commands.test.js passed');
