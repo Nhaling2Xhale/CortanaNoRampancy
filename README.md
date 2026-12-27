@@ -1,10 +1,10 @@
 # CortanaNoRampancy
 
-> A desktop-wide AI assistant concept: an always-available overlay that can sit on top of the desktop, talk, listen, and remember notes on this computer.
+> A desktop-wide AI assistant concept: an always-available overlay that can sit on top of the desktop, talk, listen, remember notes and tasks on this computer, launch apps, and optionally consult a local model.
 
-**Status:** Early prototype. Built-in commands need no key and no network. Window titles are off until you opt in. Unknown questions can optionally go to a model running on this machine.
+**Status:** Active prototype (v0.7+). Built-in commands need no key and no network. Window titles are off until you opt in. Unknown questions can optionally go to a model running on this machine.
 
-- **Desktop overlay:** transparent, frameless, always-on-top Electron window. It speaks, listens, and writes notes to disk.
+- **Desktop overlay:** transparent, frameless, always-on-top Electron window with animated reactive orb, system tray, and spoken replies.
 - **Browser demo:** [live voice demo](https://nhaling2xhale.github.io/CortanaNoRampancy/prototype/) (Edge or Chrome, allow the microphone). Source: [prototype/index.html](prototype/index.html). The browser cannot see other windows.
 
 ## Desktop quick start
@@ -21,12 +21,13 @@ npm start
 
 ### What the overlay can do
 
-Click the orb, press Space, or type:
+Click the orb, press Space, use the tray icon, or type:
 
 - `help`
 - `time` or `date`
 - `copy hello` then `paste`
 - `open downloads` (also documents, desktop, home)
+- `open app notepad` (also calc, explorer, cmd, powershell, paint)
 - `task write the report` then `tasks` or `done 1`
 - `note buy milk` then `read my notes`
 - `forget my notes`
@@ -36,6 +37,8 @@ Click the orb, press Space, or type:
 - `watch this window` then `what am I working on`
 - `stop watching`
 
+The orb animates while listening, thinking, and speaking. Tasks and notes appear in side-by-side panels. A system tray icon gives quick show/hide/quit access.
+
 ### Window watching
 
 Watching starts **off** on every launch. It is not saved. Turn it on with the **Watch off** button or by saying `watch this window`. The button turns red and says **Watching** while it is on.
@@ -44,7 +47,7 @@ What it collects: the title of the other app you were using, remembered in memor
 
 `stop watching` clears the remembered title immediately.
 
-Anything else the command list does not recognize stays unanswered unless a local model is running. Drag the top bar to move the window. The position is remembered. **Ctrl+Shift+Space** brings it back after you hide it or turn on click-through. The Voice button turns spoken replies off. Notes are stored in the app's user-data folder as `notes.json`.
+Anything else the command list does not recognize stays unanswered unless a local model is running. Drag the top bar to move the window. The position is remembered. **Ctrl+Shift+Space** brings it back after you hide it or turn on click-through. The Voice button turns spoken replies off. Notes and tasks are stored in the app's user-data folder.
 
 ### Optional local model
 
@@ -62,25 +65,26 @@ Optional environment variables, both checked before use:
 
 ## Vision
 
-Most assistants live inside one app. This project imagines a companion that sits on top of the entire desktop as a lightweight overlay, sees what you are working on only with permission, and helps across programs.
+Most assistants live inside one app. This project imagines a companion that sits on top of the entire desktop as a lightweight overlay, sees what you are working on only with permission, and helps across programs — with strong privacy defaults and a path to richer local intelligence.
 
-## Planned features
+## Planned / in progress
 
-- **Desktop overlay avatar** — an always-available, movable, click-through animated character.
+- **Desktop overlay avatar** — reactive animated orb (listening / thinking / speaking). Further character work later.
 - **Voice in and out** — click or press Space to talk; replies can be spoken. A wake word is not implemented.
 - **Context awareness** — window title only, off on every launch, forgotten on quit. Full screen reading is not implemented.
-- **System actions** — open a small allow-list of sites and search the web. Opening arbitrary apps is not built yet.
+- **System actions** — open folders, mapped apps, sites, search, clipboard, timers.
 - **Pluggable AI backend** — localhost Ollama is wired up. A cloud key is intentionally not.
 - **Privacy first** — known commands stay on this machine. Only unknown questions are offered to a local model, and only on localhost.
+- **System tray** — quick access even when the window is hidden.
 
 ## Possible tech stack
 
 | Area | Current choice | Later option |
 |---|---|---|
 | Overlay | Electron | Tauri or WinUI 3 |
-| Avatar | CSS orb | Live2D or Three.js |
+| Avatar | CSS-animated orb | Live2D or Three.js |
 | Speech | Web Speech API inside Electron | Whisper and a local voice |
-| Memory | JSON file in user data | Encrypted store |
+| Memory | JSON file in user data | Encrypted store + search |
 | Context | Opt-in window title | Opt-in screen text, still local |
 | AI brain | Commands, then Ollama on localhost | A user-supplied cloud key, if you want one |
 
@@ -89,9 +93,10 @@ Most assistants live inside one app. This project imagines a companion that sits
 1. Transparent always-on-top overlay — done
 2. Text chat with local commands — done
 3. Voice input and spoken replies in the desktop window — done
-4. Animated avatar that reacts while listening and speaking — done as the orb
+4. Animated avatar that reacts while listening and speaking — done (orb)
 5. Active-window title, opt-in only — done
 6. A pluggable model backend — local Ollama done; cloud stays off
+7. System tray + app launching + notes panel — in progress on the grok branch
 
 ## Note on naming
 
