@@ -2,10 +2,10 @@
 
 > A desktop-wide AI assistant concept: an always-available overlay that can sit on top of the desktop, talk, listen, and remember notes on this computer.
 
-**Status:** Early prototype with two runnable pieces. No API key and no cloud model.
+**Status:** Early prototype. Built-in commands need no key and no network. Unknown questions can optionally go to a model running on this machine.
 
 - **Desktop overlay:** transparent, frameless, always-on-top Electron window. It speaks, listens, and writes notes to disk.
-- **Browser demo:** [live voice demo](https://nhaling2xhale.github.io/CortanaNoRampancy/prototype/) (Edge or Chrome, allow the microphone). Source: [prototype/index.html](prototype/index.html).
+- **Browser demo:** [live voice demo](https://nhaling2xhale.github.io/CortanaNoRampancy/prototype/) (Edge or Chrome, allow the microphone). Source: [prototype/index.html](prototype/index.html). The browser demo does not call a model.
 
 ## Desktop quick start
 
@@ -17,7 +17,7 @@ npm test
 npm start
 ```
 
-`npm test` checks the command engine, including notes that survive a restart of the store.
+`npm test` checks the command engine and the model client. The model test uses a fake server, so Ollama does not need to be installed.
 
 ### What the overlay can do
 
@@ -31,7 +31,21 @@ Click the orb, press Space, or type:
 - `open github` (also youtube, gmail, outlook, maps)
 - `search electron transparent window`
 
-Drag the top bar to move the window. The position is remembered. **Ctrl+Shift+Space** brings it back after you hide it or turn on click-through. The Voice button turns spoken replies off without disabling typed commands. Notes are stored in the app's user-data folder as `notes.json`.
+Anything the command list does not recognize stays unanswered unless a local model is running. Drag the top bar to move the window. The position is remembered. **Ctrl+Shift+Space** brings it back after you hide it or turn on click-through. The Voice button turns spoken replies off. Notes are stored in the app's user-data folder as `notes.json`.
+
+### Optional local model
+
+If [Ollama](https://ollama.com) is running, an unknown question is sent only to `127.0.0.1`. If it is not running, the overlay says it does not know that command. Nothing is sent to a cloud API.
+
+```bash
+ollama serve
+ollama pull llama3.2
+```
+
+Optional environment variables, both checked before use:
+
+- `OLLAMA_MODEL` defaults to `llama3.2`
+- `OLLAMA_HOST` defaults to `http://127.0.0.1:11434` and is rejected unless the host is localhost
 
 ## Vision
 
@@ -43,8 +57,8 @@ Most assistants live inside one app. This project imagines a companion that sits
 - **Voice in and out** — click or press Space to talk; replies can be spoken. A wake word is not implemented.
 - **Context awareness** — optional reading of the active window, off by default. Not built yet.
 - **System actions** — open a small allow-list of sites and search the web. Opening arbitrary apps is not built yet.
-- **Pluggable AI backend** — a local or cloud model can be added later. Not wired up.
-- **Privacy first** — commands stay on this machine unless you explicitly open a site or search.
+- **Pluggable AI backend** — localhost Ollama is wired up. A cloud key is intentionally not.
+- **Privacy first** — known commands stay on this machine. Only unknown questions are offered to a local model, and only on localhost.
 
 ## Possible tech stack
 
@@ -54,7 +68,7 @@ Most assistants live inside one app. This project imagines a companion that sits
 | Avatar | CSS orb | Live2D or Three.js |
 | Speech | Web Speech API inside Electron | Whisper and a local voice |
 | Memory | JSON file in user data | Encrypted store |
-| AI brain | Local command list | Ollama or a user-supplied key |
+| AI brain | Commands, then Ollama on localhost | A user-supplied cloud key, if you want one |
 
 ## Roadmap
 
@@ -63,7 +77,7 @@ Most assistants live inside one app. This project imagines a companion that sits
 3. Voice input and spoken replies in the desktop window — done
 4. Animated avatar that reacts while listening and speaking — done as the orb
 5. Screen and active-window awareness, opt-in only
-6. A pluggable model backend
+6. A pluggable model backend — local Ollama done; cloud stays off
 
 ## Note on naming
 
