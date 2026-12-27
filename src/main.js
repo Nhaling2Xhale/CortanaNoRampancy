@@ -1,9 +1,10 @@
 const { app, BrowserWindow, ipcMain, globalShortcut, shell } = require('electron');
+const fs = require('fs');
 const path = require('path');
-const { createMemoryStore, reply } = require('./commands');
+const { createFileStore, reply } = require('./commands');
 
-const store = createMemoryStore();
 let win = null;
+let store = null;
 
 function isHttpUrl(value) {
   try {
@@ -14,12 +15,31 @@ function isHttpUrl(value) {
   }
 }
 
+function boundsPath() {
+  return path.join(app.getPath('userData'), 'window.json');
+}
+
+function loadBounds() {
+  try {
+    const bounds = JSON.parse(fs.readFileSync(boundsPath(), 'utf8'));
+    if (bounds && Number.isFinite(bounds.width) && Number.isFinite(bounds.height)) return bounds;
+  } catch {
+    /* first launch */
+  }
+  return { width: 400, height: 640 };
+}
+
+function saveBounds() {
+  if (!win || win.isDestroyed()) return;
+  fs.mkdirSync(app.getPath('userData'), { recursive: true });
+  fs.writeFileSync(boundsPath(), JSON.stringify(win.getBounds()));
+}
+
 function createWindow() {
   win = new BrowserWindow({
-    width: 380,
-    height: 560,
-    minWidth: 320,
-    minHeight: 420,
+    ...loadBounds(),
+    minWidth: 340,
+    minHeight: 480,
     transparent: true,
     frame: false,
     alwaysOnTop: true,
@@ -35,6 +55,8 @@ function createWindow() {
   });
 
   win.loadFile(path.join(__dirname, '..', 'overlay', 'panel.html'));
+  win.on('moved', saveBounds);
+  win.on('resized', saveBounds);
 }
 
 function showWindow() {
@@ -45,6 +67,7 @@ function showWindow() {
 }
 
 app.whenReady().then(() => {
+  store = createFileStore(fs, path.join(app.getPath('userData'), 'notes.json'));
   createWindow();
   globalShortcut.register('CommandOrControl+Shift+Space', showWindow);
 
@@ -71,6 +94,7 @@ app.whenReady().then(() => {
   });
 
   ipcMain.handle('window:hide', () => {
+    saveBounds();
     if (win) win.hide();
   });
 
@@ -79,6 +103,7 @@ app.whenReady().then(() => {
   });
 
   ipcMain.handle('app:quit', () => {
+    saveBounds();
     app.quit();
   });
 });
