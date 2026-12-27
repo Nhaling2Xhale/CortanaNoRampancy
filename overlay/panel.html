@@ -6,111 +6,127 @@
   <style>
     :root {
       color-scheme: dark;
-      --bg: rgba(8, 16, 32, 0.86);
-      --line: rgba(102, 170, 255, 0.55);
-      --text: #e7f2ff;
-      --muted: #9bb4d0;
-      --me: #17375f;
+      --bg: rgba(6, 12, 24, 0.9);
+      --line: rgba(120, 190, 255, 0.45);
+      --text: #e7f4ff;
+      --muted: #93b0cc;
+      --me: #1a4d86;
     }
     html, body { margin: 0; height: 100%; background: transparent; }
-    body {
-      font-family: system-ui, sans-serif;
-      color: var(--text);
-      box-sizing: border-box;
-      padding: 10px;
-    }
+    body { font-family: system-ui, sans-serif; color: var(--text); padding: 12px; box-sizing: border-box; }
     .panel {
-      height: calc(100% - 4px);
+      height: 100%;
       display: flex;
       flex-direction: column;
       background: var(--bg);
       border: 1px solid var(--line);
-      border-radius: 16px;
+      border-radius: 22px;
       overflow: hidden;
-      box-shadow: 0 12px 40px rgba(0, 0, 0, 0.35);
+      box-shadow: 0 18px 50px rgba(0, 0, 0, 0.45);
     }
     header {
       display: flex;
       align-items: center;
       gap: 8px;
-      padding: 10px 12px;
-      background: rgba(18, 40, 78, 0.95);
+      padding: 10px 12px 0;
       -webkit-app-region: drag;
       user-select: none;
     }
-    header strong { font-size: 14px; }
-    header span { color: var(--muted); font-size: 12px; }
-    header button, form button, #click {
+    header button, form button, .tools button {
       -webkit-app-region: no-drag;
       border: 0;
-      border-radius: 8px;
-      background: #1b74d1;
-      color: white;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--text);
       cursor: pointer;
-      padding: 6px 8px;
+      padding: 6px 10px;
+      font-size: 12px;
     }
-    header .spacer { flex: 1; }
-    #log {
-      flex: 1;
-      overflow: auto;
-      padding: 12px;
+    header button.primary, form button { background: #1b74d1; }
+    .spacer { flex: 1; }
+    .stage { display: flex; flex-direction: column; align-items: center; padding: 8px 12px 4px; }
+    #orb {
+      width: 92px;
+      height: 92px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 30%, #e8fbff, #3ec2ff 42%, #0a3d8f 74%);
+      box-shadow: 0 0 24px #29a8ff, 0 0 60px rgba(16, 96, 255, 0.55);
+      animation: idle 4.5s ease-in-out infinite;
+      cursor: pointer;
+      -webkit-app-region: no-drag;
     }
-    .bubble {
-      max-width: 90%;
-      margin: 0 0 8px;
-      padding: 8px 10px;
-      border-radius: 10px;
-      line-height: 1.4;
-      font-size: 14px;
-    }
+    #orb.listening { animation: listen 0.9s ease-in-out infinite; box-shadow: 0 0 28px #6fffd2, 0 0 70px #20c0a0; }
+    #orb.speaking { animation: speak 0.32s ease-in-out infinite; }
+    @keyframes idle { 50% { transform: scale(1.04); } }
+    @keyframes listen { 50% { transform: scale(1.1); } }
+    @keyframes speak { 50% { transform: scale(0.94); filter: brightness(1.25); } }
+    #state { margin: 8px 0 0; color: var(--muted); font-size: 12px; min-height: 16px; }
+    #log { flex: 1; overflow: auto; padding: 8px 14px; }
+    .bubble { max-width: 92%; margin: 0 0 8px; padding: 8px 10px; border-radius: 12px; line-height: 1.4; font-size: 14px; }
     .ai { background: rgba(255, 255, 255, 0.06); }
     .me { margin-left: auto; background: var(--me); }
-    form {
-      display: flex;
-      gap: 8px;
-      padding: 10px;
-      border-top: 1px solid rgba(255, 255, 255, 0.08);
-    }
+    form { display: flex; gap: 8px; padding: 8px 12px 4px; }
     input {
       flex: 1;
       -webkit-app-region: no-drag;
-      border-radius: 8px;
+      border-radius: 12px;
       border: 1px solid var(--line);
       background: #061325;
       color: var(--text);
-      padding: 10px;
+      padding: 10px 12px;
     }
-    footer {
-      padding: 0 12px 10px;
-      color: var(--muted);
-      font-size: 11px;
-    }
+    .tools { display: flex; gap: 6px; padding: 8px 12px 12px; }
+    footer { display: none; }
   </style>
 </head>
 <body>
   <div class="panel">
     <header>
-      <div>
-        <strong>Overlay</strong><br>
-        <span id="state">Local commands only</span>
-      </div>
+      <strong>Overlay</strong>
       <div class="spacer"></div>
-      <button id="click" type="button">Click-through</button>
+      <button id="voice" type="button" class="primary">Voice on</button>
       <button id="hide" type="button">Hide</button>
       <button id="quit" type="button">Quit</button>
     </header>
+    <div class="stage">
+      <div id="orb" title="Click to talk"></div>
+      <div id="state">Click the orb or press Space to talk</div>
+    </div>
     <div id="log"></div>
     <form id="form">
-      <input id="q" maxlength="500" placeholder="Try: help, time, note buy milk, open github" autocomplete="off">
+      <input id="q" maxlength="500" placeholder="help, time, note buy milk, open github" autocomplete="off">
       <button type="submit">Send</button>
     </form>
-    <footer>Drag the header to move. Ctrl+Shift+Space shows the window again.</footer>
+    <div class="tools">
+      <button id="click" type="button">Click-through</button>
+      <span class="spacer"></span>
+    </div>
   </div>
   <script>
     const log = document.getElementById('log');
     const state = document.getElementById('state');
     const input = document.getElementById('q');
+    const orb = document.getElementById('orb');
+    const voiceBtn = document.getElementById('voice');
     let clickThrough = false;
+    let voiceOn = true;
+    let voice = null;
+
+    function pickVoice() {
+      const voices = window.speechSynthesis ? speechSynthesis.getVoices() : [];
+      voice = voices.find((item) => /aria|jenny|zira|female|samantha/i.test(item.name))
+        || voices.find((item) => item.lang && item.lang.startsWith('en'))
+        || voices[0]
+        || null;
+    }
+    if (window.speechSynthesis) {
+      pickVoice();
+      speechSynthesis.onvoiceschanged = pickVoice;
+    }
+
+    function setOrb(mode) {
+      orb.className = mode || '';
+    }
 
     function add(text, who) {
       const p = document.createElement('p');
@@ -120,27 +136,78 @@
       log.scrollTop = log.scrollHeight;
     }
 
+    function speak(text) {
+      if (!voiceOn || !window.speechSynthesis) return;
+      const utterance = new SpeechSynthesisUtterance(text);
+      if (voice) utterance.voice = voice;
+      utterance.rate = 1.02;
+      utterance.onstart = () => setOrb('speaking');
+      utterance.onend = () => setOrb('');
+      speechSynthesis.cancel();
+      speechSynthesis.speak(utterance);
+    }
+
     async function ask(text) {
       const clean = String(text || '').trim();
       if (!clean || !window.assistant) return;
       add(clean, 'me');
+      state.textContent = 'Thinking locally...';
       const result = await window.assistant.ask(clean);
-      add((result && result.say) || 'No reply.', 'ai');
+      const say = (result && result.say) || 'No reply.';
+      add(say, 'ai');
+      state.textContent = voiceOn ? 'Click the orb or press Space to talk' : 'Voice replies are off';
+      speak(say);
     }
 
-    add('Hello. I am running as a desktop overlay. Type help to see local commands.', 'ai');
-    window.assistant.onTimer((message) => add(message, 'ai'));
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    let rec = null;
+    if (SR) {
+      rec = new SR();
+      rec.lang = 'en-US';
+      rec.interimResults = false;
+      rec.onstart = () => { setOrb('listening'); state.textContent = 'Listening...'; };
+      rec.onend = () => { if (orb.className === 'listening') setOrb(''); };
+      rec.onresult = (event) => ask(event.results[0][0].transcript);
+      rec.onerror = (event) => { state.textContent = 'Microphone: ' + event.error; setOrb(''); };
+    } else {
+      state.textContent = 'This system has no speech recognition. Type instead.';
+    }
 
+    function listen() {
+      if (!rec) return;
+      if (window.speechSynthesis) speechSynthesis.cancel();
+      try { rec.start(); } catch { /* already started */ }
+    }
+
+    add('Hello. Notes are saved on this computer. Click the orb to talk, or type help.', 'ai');
+    window.assistant.onTimer((message) => {
+      add(message, 'ai');
+      speak(message);
+    });
+
+    orb.addEventListener('click', listen);
+    document.addEventListener('keydown', (event) => {
+      if (event.code === 'Space' && document.activeElement !== input) {
+        event.preventDefault();
+        listen();
+      }
+    });
     document.getElementById('form').addEventListener('submit', (event) => {
       event.preventDefault();
       ask(input.value);
       input.value = '';
     });
-
+    voiceBtn.addEventListener('click', () => {
+      voiceOn = !voiceOn;
+      voiceBtn.textContent = voiceOn ? 'Voice on' : 'Voice off';
+      voiceBtn.classList.toggle('primary', voiceOn);
+      if (!voiceOn && window.speechSynthesis) speechSynthesis.cancel();
+      state.textContent = voiceOn ? 'Click the orb or press Space to talk' : 'Voice replies are off';
+    });
     document.getElementById('click').addEventListener('click', async () => {
       clickThrough = !clickThrough;
       await window.assistant.setClickThrough(clickThrough);
-      state.textContent = clickThrough ? 'Click-through on' : 'Local commands only';
+      state.textContent = clickThrough ? 'Click-through on. Ctrl+Shift+Space brings me back.' : 'Click the orb or press Space to talk';
     });
     document.getElementById('hide').addEventListener('click', () => window.assistant.hide());
     document.getElementById('quit').addEventListener('click', () => window.assistant.quit());
