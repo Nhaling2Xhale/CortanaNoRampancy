@@ -57,16 +57,28 @@
     button.primary { background: #8a5a16; }
     button.danger { background: #8a2a2a; }
     .stage { display: grid; grid-template-columns: 92px 1fr; gap: 8px; padding: 8px 14px 0; align-items: center; }
-    .ring { width: 92px; height: 92px; }
+    .ring { width: 92px; height: 92px; transition: filter 0.3s; }
+    .ring.listening { filter: drop-shadow(0 0 12px var(--brass)); animation: pulse 1.2s ease-in-out infinite; }
+    .ring.speaking { filter: drop-shadow(0 0 16px #fff4); animation: pulse 0.6s ease-in-out infinite; }
+    .ring.thinking { animation: spin 2s linear infinite; }
+    @keyframes pulse {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.06); }
+    }
+    @keyframes spin {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
     .ring circle { fill: none; stroke: var(--brass-dim); stroke-width: 3; }
     .ring .live { stroke: var(--brass); stroke-linecap: round; transform: rotate(-90deg); transform-origin: 46px 46px; transition: stroke-dashoffset 0.3s linear; }
     #hello { margin: 0; font-family: Georgia, serif; font-size: 22px; font-weight: normal; }
     #clock { margin: 2px 0 0; color: var(--muted); font-size: 13px; }
     #state { margin: 6px 0 0; color: var(--brass); font-size: 12px; min-height: 16px; }
-    .tasks { padding: 8px 14px 0; }
-    .tasks h2 { margin: 0 0 6px; font-size: 11px; letter-spacing: 0.14em; color: var(--muted); font-weight: 600; }
-    #tasklist { display: flex; flex-direction: column; gap: 4px; max-height: 132px; overflow: auto; }
-    .task {
+    .board { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 8px 14px 0; }
+    .board section { min-height: 80px; }
+    .board h2 { margin: 0 0 6px; font-size: 11px; letter-spacing: 0.14em; color: var(--muted); font-weight: 600; }
+    #tasklist, #notelist { display: flex; flex-direction: column; gap: 4px; max-height: 120px; overflow: auto; }
+    .task, .note {
       display: flex;
       gap: 8px;
       align-items: center;
@@ -75,8 +87,8 @@
       padding: 6px 8px;
       font-size: 13px;
     }
-    .task span { flex: 1; }
-    .task button { padding: 2px 8px; }
+    .task span, .note span { flex: 1; }
+    .task button, .note button { padding: 2px 8px; }
     .empty { color: var(--muted); font-size: 13px; margin: 0; }
     #log { flex: 1; overflow: auto; padding: 8px 14px; }
     .bubble { max-width: 92%; margin: 0 0 8px; padding: 8px 10px; border-radius: 14px; line-height: 1.4; font-size: 14px; }
@@ -106,7 +118,7 @@
       <button id="quit" type="button">Quit</button>
     </header>
     <div class="stage">
-      <svg class="ring" viewBox="0 0 92 92" aria-hidden="true">
+      <svg class="ring" id="ring" viewBox="0 0 92 92" aria-hidden="true">
         <circle cx="46" cy="46" r="40"></circle>
         <circle id="live" class="live" cx="46" cy="46" r="40" stroke-dasharray="251" stroke-dashoffset="0"></circle>
       </svg>
@@ -116,19 +128,26 @@
         <div id="state">Watching is off.</div>
       </div>
     </div>
-    <section class="tasks">
-      <h2>OPEN TASKS</h2>
-      <div id="tasklist"></div>
-    </section>
+    <div class="board">
+      <section>
+        <h2>OPEN TASKS</h2>
+        <div id="tasklist"></div>
+      </section>
+      <section>
+        <h2>NOTES</h2>
+        <div id="notelist"></div>
+      </section>
+    </div>
     <div id="log"></div>
     <form id="form">
-      <input id="q" maxlength="500" placeholder="brief me, task call the bank, note the gate code" autocomplete="off">
+      <input id="q" maxlength="500" placeholder="brief me, task call the bank, note the gate code, open app notepad" autocomplete="off">
       <button type="submit">Send</button>
     </form>
     <div class="chips">
       <button class="chip" type="button" data-c="brief me">Brief me</button>
       <button class="chip" type="button" data-c="timer for 5 minutes">5 minutes</button>
       <button class="chip" type="button" data-c="paste">Paste</button>
+      <button class="chip" type="button" data-c="open app notepad">Notepad</button>
       <button id="watch" class="chip" type="button">Watch off</button>
       <button id="click" class="chip" type="button">Click-through</button>
     </div>
@@ -142,13 +161,19 @@
     const hello = document.getElementById('hello');
     const clock = document.getElementById('clock');
     const live = document.getElementById('live');
+    const ring = document.getElementById('ring');
     const tasklist = document.getElementById('tasklist');
+    const notelist = document.getElementById('notelist');
     const ringLength = 251;
     let clickThrough = false;
     let voiceOn = true;
     let watching = false;
     let voice = null;
     let countdown = null;
+
+    function setRingState(cls) {
+      ring.className = 'ring ' + (cls || '');
+    }
 
     function greeting(date) {
       const hour = date.getHours();
@@ -178,9 +203,11 @@
     }
     function speak(text) {
       if (!voiceOn || !window.speechSynthesis) return;
+      setRingState('speaking');
       const utterance = new SpeechSynthesisUtterance(text);
       if (voice) utterance.voice = voice;
       utterance.rate = 1.02;
+      utterance.onend = () => setRingState('');
       speechSynthesis.cancel();
       speechSynthesis.speak(utterance);
     }
@@ -201,27 +228,44 @@
     }
     function renderBoard(board) {
       const tasks = (board && board.tasks) || [];
+      const notes = (board && board.notes) || [];
       tasklist.textContent = '';
       if (!tasks.length) {
         const p = document.createElement('p');
         p.className = 'empty';
-        p.textContent = 'Nothing open. Say "task" and what you need to do.';
+        p.textContent = 'Nothing open.';
         tasklist.appendChild(p);
-        return;
+      } else {
+        tasks.forEach((text, index) => {
+          const row = document.createElement('div');
+          row.className = 'task';
+          const label = document.createElement('span');
+          label.textContent = (index + 1) + '.  ' + text;
+          const done = document.createElement('button');
+          done.type = 'button';
+          done.textContent = 'Done';
+          done.addEventListener('click', () => ask('done ' + (index + 1)));
+          row.appendChild(label);
+          row.appendChild(done);
+          tasklist.appendChild(row);
+        });
       }
-      tasks.forEach((text, index) => {
-        const row = document.createElement('div');
-        row.className = 'task';
-        const label = document.createElement('span');
-        label.textContent = (index + 1) + '.  ' + text;
-        const done = document.createElement('button');
-        done.type = 'button';
-        done.textContent = 'Done';
-        done.addEventListener('click', () => ask('done ' + (index + 1)));
-        row.appendChild(label);
-        row.appendChild(done);
-        tasklist.appendChild(row);
-      });
+      notelist.textContent = '';
+      if (!notes.length) {
+        const p = document.createElement('p');
+        p.className = 'empty';
+        p.textContent = 'No notes yet.';
+        notelist.appendChild(p);
+      } else {
+        notes.slice(0, 5).forEach((text) => {
+          const row = document.createElement('div');
+          row.className = 'note';
+          const label = document.createElement('span');
+          label.textContent = text;
+          row.appendChild(label);
+          notelist.appendChild(row);
+        });
+      }
     }
     function startRing(ms) {
       if (countdown) clearInterval(countdown);
@@ -238,8 +282,10 @@
     async function ask(text) {
       const clean = String(text || '').trim();
       if (!clean || !window.assistant) return;
+      setRingState('thinking');
       add(clean, 'me');
       const result = await window.assistant.ask(clean);
+      setRingState('');
       if (result && typeof result.watching === 'boolean') showWatch(result.watching);
       if (result && result.board) renderBoard(result.board);
       if (result && result.timerMs) startRing(result.timerMs);
@@ -254,10 +300,10 @@
       rec = new SR();
       rec.lang = 'en-US';
       rec.interimResults = false;
-      rec.onstart = () => { state.textContent = 'Listening...'; };
+      rec.onstart = () => { setRingState('listening'); state.textContent = 'Listening...'; };
       rec.onresult = (event) => ask(event.results[0][0].transcript);
-      rec.onerror = (event) => { state.textContent = 'Microphone: ' + event.error; };
-      rec.onend = () => { if (!watching) state.textContent = 'Watching is off.'; };
+      rec.onerror = (event) => { setRingState(''); state.textContent = 'Microphone: ' + event.error; };
+      rec.onend = () => { setRingState(''); if (!watching) state.textContent = 'Watching is off.'; };
     }
     function listen() {
       if (!rec) {
