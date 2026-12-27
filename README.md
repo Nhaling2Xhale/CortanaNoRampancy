@@ -2,7 +2,7 @@
 
 > A desktop-wide AI assistant concept: think Clippy, but for your whole computer instead of just Office, with an animated holographic-style avatar and a natural voice inspired by Cortana from Halo.
 
-**Status:** Concept / planning. No code yet.
+**Status:** Early prototype. **[Try the live voice demo](https://nhaling2xhale.github.io/CortanaNoRampancy/prototype/)** (best in Edge or Chrome; allow the microphone). It runs in the browser today: an animated orb avatar, voice input and spoken replies, plus commands for time, date, timers, notes, web search and opening sites. Source: [prototype/index.html](prototype/index.html). Next step: wrap it in a transparent, always-on-top desktop window (Electron or Tauri) and add an AI model backend.
 
 ## Vision
 
