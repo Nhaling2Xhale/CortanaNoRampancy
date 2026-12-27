@@ -1,7 +1,7 @@
 /**
  * Local, offline command replies for the desktop overlay.
  * No network calls and no model API. The caller performs side effects
- * (open a URL, start a timer) from the returned action.
+ * (open a URL, start a timer, launch an app) from the returned action.
  */
 
 const FOLDERS = {
@@ -17,6 +17,16 @@ const SITES = {
   outlook: 'https://outlook.live.com',
   gmail: 'https://mail.google.com',
   maps: 'https://maps.google.com',
+};
+
+const APPS = {
+  notepad: 'notepad',
+  calculator: 'calc',
+  calc: 'calc',
+  explorer: 'explorer',
+  cmd: 'cmd',
+  powershell: 'powershell',
+  paint: 'mspaint',
 };
 
 const JOKES = [
@@ -104,7 +114,7 @@ function reply(raw, store, tasks) {
   }
   if (t === 'help' || t.includes('what can you do')) {
     return {
-      say: 'I can brief you, keep tasks and notes, copy and paste the clipboard, open your Downloads, Documents, Desktop, or Home folder, set a timer, and open a few sites. Say brief me, copy hello, paste, or open downloads.',
+      say: 'I can brief you, keep tasks and notes, copy and paste the clipboard, open folders or common apps, set a timer, and open a few sites. Say brief me, open app notepad, copy hello, paste, or open downloads.',
     };
   }
 
@@ -193,6 +203,11 @@ function reply(raw, store, tasks) {
     return { say: 'Copied to the clipboard.', copy: value };
   }
 
+  const openApp = t.match(/^open app ([a-z]+)$/);
+  if (openApp && APPS[openApp[1]]) {
+    return { say: 'Opening ' + openApp[1] + '.', openApp: APPS[openApp[1]] };
+  }
+
   const open = t.match(/^open ([a-z]+)$/);
   if (open && FOLDERS[open[1]]) {
     return { say: 'Opening your ' + open[1] + ' folder.', openPath: FOLDERS[open[1]] };
@@ -213,4 +228,4 @@ function reply(raw, store, tasks) {
   return { say: 'I do not know how to do that yet. Say help to hear what I can do.' };
 }
 
-module.exports = { createMemoryStore, createFileStore, reply, SITES, FOLDERS };
+module.exports = { createMemoryStore, createFileStore, reply, SITES, FOLDERS, APPS };
