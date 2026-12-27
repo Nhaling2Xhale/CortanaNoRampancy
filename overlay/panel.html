@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Desktop overlay</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: rgba(8, 16, 32, 0.86);
+      --line: rgba(102, 170, 255, 0.55);
+      --text: #e7f2ff;
+      --muted: #9bb4d0;
+      --me: #17375f;
+    }
+    html, body { margin: 0; height: 100%; background: transparent; }
+    body {
+      font-family: system-ui, sans-serif;
+      color: var(--text);
+      box-sizing: border-box;
+      padding: 10px;
+    }
+    .panel {
+      height: calc(100% - 4px);
+      display: flex;
+      flex-direction: column;
+      background: var(--bg);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      overflow: hidden;
+      box-shadow: 0 12px 40px rgba(0, 0, 0, 0.35);
+    }
+    header {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 12px;
+      background: rgba(18, 40, 78, 0.95);
+      -webkit-app-region: drag;
+      user-select: none;
+    }
+    header strong { font-size: 14px; }
+    header span { color: var(--muted); font-size: 12px; }
+    header button, form button, #click {
+      -webkit-app-region: no-drag;
+      border: 0;
+      border-radius: 8px;
+      background: #1b74d1;
+      color: white;
+      cursor: pointer;
+      padding: 6px 8px;
+    }
+    header .spacer { flex: 1; }
+    #log {
+      flex: 1;
+      overflow: auto;
+      padding: 12px;
+    }
+    .bubble {
+      max-width: 90%;
+      margin: 0 0 8px;
+      padding: 8px 10px;
+      border-radius: 10px;
+      line-height: 1.4;
+      font-size: 14px;
+    }
+    .ai { background: rgba(255, 255, 255, 0.06); }
+    .me { margin-left: auto; background: var(--me); }
+    form {
+      display: flex;
+      gap: 8px;
+      padding: 10px;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    input {
+      flex: 1;
+      -webkit-app-region: no-drag;
+      border-radius: 8px;
+      border: 1px solid var(--line);
+      background: #061325;
+      color: var(--text);
+      padding: 10px;
+    }
+    footer {
+      padding: 0 12px 10px;
+      color: var(--muted);
+      font-size: 11px;
+    }
+  </style>
+</head>
+<body>
+  <div class="panel">
+    <header>
+      <div>
+        <strong>Overlay</strong><br>
+        <span id="state">Local commands only</span>
+      </div>
+      <div class="spacer"></div>
+      <button id="click" type="button">Click-through</button>
+      <button id="hide" type="button">Hide</button>
+      <button id="quit" type="button">Quit</button>
+    </header>
+    <div id="log"></div>
+    <form id="form">
+      <input id="q" maxlength="500" placeholder="Try: help, time, note buy milk, open github" autocomplete="off">
+      <button type="submit">Send</button>
+    </form>
+    <footer>Drag the header to move. Ctrl+Shift+Space shows the window again.</footer>
+  </div>
+  <script>
+    const log = document.getElementById('log');
+    const state = document.getElementById('state');
+    const input = document.getElementById('q');
+    let clickThrough = false;
+
+    function add(text, who) {
+      const p = document.createElement('p');
+      p.className = 'bubble ' + who;
+      p.textContent = text;
+      log.appendChild(p);
+      log.scrollTop = log.scrollHeight;
+    }
+
+    async function ask(text) {
+      const clean = String(text || '').trim();
+      if (!clean || !window.assistant) return;
+      add(clean, 'me');
+      const result = await window.assistant.ask(clean);
+      add((result && result.say) || 'No reply.', 'ai');
+    }
+
+    add('Hello. I am running as a desktop overlay. Type help to see local commands.', 'ai');
+    window.assistant.onTimer((message) => add(message, 'ai'));
+
+    document.getElementById('form').addEventListener('submit', (event) => {
+      event.preventDefault();
+      ask(input.value);
+      input.value = '';
+    });
+
+    document.getElementById('click').addEventListener('click', async () => {
+      clickThrough = !clickThrough;
+      await window.assistant.setClickThrough(clickThrough);
+      state.textContent = clickThrough ? 'Click-through on' : 'Local commands only';
+    });
+    document.getElementById('hide').addEventListener('click', () => window.assistant.hide());
+    document.getElementById('quit').addEventListener('click', () => window.assistant.quit());
+  </script>
+</body>
+</html>
