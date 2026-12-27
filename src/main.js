@@ -1,7 +1,8 @@
-const { app, BrowserWindow, ipcMain, globalShortcut, shell } = require('electron');
+const { app, BrowserWindow, ipcMain, globalShortcut, shell, session } = require('electron');
 const fs = require('fs');
 const path = require('path');
 const { createFileStore, reply } = require('./commands');
+const { completeWithModel, localChatEndpoint, safeModelName } = require('./model');
 
 let win = null;
 let store = null;
@@ -33,6 +34,10 @@ function saveBounds() {
   if (!win || win.isDestroyed()) return;
   fs.mkdirSync(app.getPath('userData'), { recursive: true });
   fs.writeFileSync(boundsPath(), JSON.stringify(win.getBounds()));
+}
+
+function allowMicrophone(_webContents, permission, callback) {
+  callback(permission === 'media' || permission === 'audioCapture' || permission === 'microphone');
 }
 
 function createWindow() {
@@ -67,6 +72,7 @@ function showWindow() {
 }
 
 app.whenReady().then(() => {
+  session.defaultSession.setPermissionRequestHandler(allowMicrophone);
   store = createFileStore(fs, path.join(app.getPath('userData'), 'notes.json'));
   createWindow();
   globalShortcut.register('CommandOrControl+Shift+Space', showWindow);
@@ -84,7 +90,25 @@ app.whenReady().then(() => {
         }
       }, result.timer.ms);
     }
-    return { say: result.say };
+
+    let say = result.say;
+    let source = 'local';
+    if (say.includes('do not know')) {
+      const endpoint = localChatEndpoint(process.env.OLLAMA_HOST);
+      if (endpoint) {
+        const modelReply = await completeWithModel(text, {
+          fetch: global.fetch,
+          endpoint,
+          model: safeModelName(process.env.OLLAMA_MODEL),
+          timeoutMs: 8000,
+        });
+        if (modelReply) {
+          say = modelReply;
+          source = 'ollama';
+        }
+      }
+    }
+    return { say, source };
   });
 
   ipcMain.handle('window:clickThrough', (_event, enabled) => {
