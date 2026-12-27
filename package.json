@@ -1,7 +1,7 @@
 {
   "name": "cortana-no-rampancy",
-  "version": "0.6.0",
-  "description": "Desktop companion that can brief you, keep tasks, and use the clipboard and your folders.",
+  "version": "0.7.0",
+  "description": "Desktop companion that can brief you, keep tasks and notes, open folders and common apps, and use the clipboard.",
   "main": "src/main.js",
   "scripts": {
     "start": "electron .",
